@@ -129,22 +129,51 @@
       background: var(--primary-soft); color: var(--primary);
     }
 
-    /* 投げ銭アニメーションオーバーレイ */
+    /* 投げ銭アニメーションオーバーレイ（見応え重視：3.2秒） */
     #tip-overlay {
-      position: fixed; inset: 0; background: rgba(20, 24, 38, 0.72);
-      backdrop-filter: blur(4px); display: none; flex-direction: column;
+      position: fixed; inset: 0; background: rgba(20, 24, 38, 0.78);
+      backdrop-filter: blur(5px); display: none; flex-direction: column;
       align-items: center; justify-content: center; z-index: 200; overflow: hidden;
     }
     #tip-overlay.active { display: flex; }
-    .char-stage { position: relative; display: flex; flex-direction: column; align-items: center; animation: charPop 1.6s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
-    #anim-char-img { width: 240px; max-width: 72vw; height: auto; border-radius: 20px; filter: drop-shadow(0 12px 24px rgba(0,0,0,0.4)); display: none; }
+    .char-stage {
+      position: relative; display: flex; flex-direction: column; align-items: center;
+      animation: charPop 3.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    #anim-char-img {
+      width: 250px; max-width: 76vw; height: auto; border-radius: 20px;
+      filter: drop-shadow(0 12px 24px rgba(0,0,0,0.45)); display: none;
+    }
     #anim-char-img.has-src { display: block; }
+    #anim-char-img.is-high {
+      width: 320px; max-width: 88vw; border-radius: 22px;
+      box-shadow: 0 0 32px rgba(255, 224, 130, 0.45);
+    }
     .fallback-badge { width: 120px; height: 120px; border-radius: 50%; background: linear-gradient(135deg, #ffd166, #f4a261); display: flex; align-items: center; justify-content: center; font-size: 56px; box-shadow: 0 10px 28px rgba(242, 204, 143, 0.5); }
     #anim-char-img.has-src + .fallback-badge { display: none; }
-    .anim-banner { margin-top: 14px; background: #fff; color: #2d2a26; padding: 8px 18px; border-radius: 999px; font-weight: 800; font-size: 15px; box-shadow: 0 6px 18px rgba(0,0,0,0.2); }
-    .flying-coin { position: absolute; width: 22px; height: 22px; border-radius: 50%; background: radial-gradient(circle at 30% 30%, #fff3b0, #f4a261 70%, #c97b2b); border: 2px solid #ffe599; box-shadow: 0 0 10px rgba(255, 215, 100, 0.9); pointer-events: none; animation: coinFly 1.35s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
-    @keyframes charPop { 0% { opacity: 0; transform: scale(0.5) translateY(30px); } 20% { opacity: 1; transform: scale(1.06) translateY(0) rotate(-3deg); } 45% { transform: scale(1) translateY(-8px) rotate(3deg); } 80% { opacity: 1; transform: scale(1) translateY(0) rotate(0deg); } 100% { opacity: 0; transform: scale(0.92) translateY(-20px); } }
-    @keyframes coinFly { 0% { opacity: 1; transform: translate(0, 0) scale(0.6) rotate(0deg); } 50% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--tx), var(--ty)) scale(1.15) rotate(540deg); } }
+    .anim-banner {
+      margin-top: 14px; background: #fff; color: #2d2a26;
+      padding: 9px 20px; border-radius: 999px; font-weight: 800; font-size: 16px;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.25);
+    }
+    .flying-coin {
+      position: absolute; width: 22px; height: 22px; border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #fff3b0, #f4a261 70%, #c97b2b);
+      border: 2px solid #ffe599; box-shadow: 0 0 10px rgba(255, 215, 100, 0.9);
+      pointer-events: none; animation: coinFly 2.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes charPop {
+      0%   { opacity: 0; transform: scale(0.55) translateY(30px); }
+      12%  { opacity: 1; transform: scale(1.06) translateY(0) rotate(-2deg); }
+      25%  { transform: scale(1) translateY(-6px) rotate(2deg); }
+      82%  { opacity: 1; transform: scale(1) translateY(0) rotate(0deg); }
+      100% { opacity: 0; transform: scale(0.94) translateY(-18px); }
+    }
+    @keyframes coinFly {
+      0%   { opacity: 1; transform: translate(0, 0) scale(0.6) rotate(0deg); }
+      65%  { opacity: 1; }
+      100% { opacity: 0; transform: translate(var(--tx), var(--ty)) scale(1.15) rotate(720deg); }
+    }
 
     #loading { text-align: center; font-size: 12px; color: var(--sub); padding: 10px; display: none; }
     #toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--primary); color: #fff; padding: 10px 20px; border-radius: 24px; font-size: 13px; font-weight: 600; opacity: 0; pointer-events: none; transition: 0.3s; z-index: 100; }
@@ -225,6 +254,9 @@
   <script>
     const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbx-8CMjr3I0W6ORKkyO4aSY2K9iQNo-SKii1jY2yD1_lhS16szfJXAPYqzOy60-ZXJ_Dw/exec';
     const REACTION_OPTIONS = ['どういたしまして！', 'えへへ', 'いいんやで'];
+    const NORMAL_TIP_IMG = 'https://lh3.googleusercontent.com/d/1Ir7vWbooq9nUVaw5YyneeA_bdFxKOC4m';
+    const HIGH_TIP_GIF = './tip-high.gif';
+    const ANIM_DURATION_MS = 3200;
 
     const ICON_CONFIG = {
       tatsuya: {
@@ -331,26 +363,36 @@
     function playTipAnimation(toName, amount) {
       const overlay = document.getElementById('tip-overlay');
       const stage = document.getElementById('char-stage');
+      const img = document.getElementById('anim-char-img');
       const banner = document.getElementById('anim-banner');
-      banner.textContent = `${toName}へ +${Number(amount).toLocaleString()}円！`;
+      const isHigh = Number(amount) >= 500;
+
+      img.classList.toggle('is-high', isHigh);
+      img.src = isHigh ? HIGH_TIP_GIF : NORMAL_TIP_IMG;
+      banner.textContent = isHigh
+        ? `🎉 ${toName}へ +${Number(amount).toLocaleString()}円！！`
+        : `${toName}へ +${Number(amount).toLocaleString()}円！`;
+
       stage.style.animation = 'none';
       void stage.offsetWidth;
       stage.style.animation = '';
+
       overlay.querySelectorAll('.flying-coin').forEach(el => el.remove());
-      const coinCount = amount >= 500 ? 28 : 16;
+      const coinCount = isHigh ? 36 : 18;
       for (let i = 0; i < coinCount; i++) {
         const coin = document.createElement('div');
         coin.className = 'flying-coin';
         const angle = (Math.PI * 2 * i) / coinCount + (Math.random() - 0.5) * 0.4;
-        const dist = 110 + Math.random() * 140;
+        const dist = (isHigh ? 140 : 110) + Math.random() * 160;
         coin.style.setProperty('--tx', `${Math.cos(angle) * dist}px`);
         coin.style.setProperty('--ty', `${Math.sin(angle) * dist - 40}px`);
-        coin.style.animationDelay = `${Math.random() * 0.18}s`;
+        coin.style.animationDelay = `${Math.random() * 0.45}s`;
         overlay.appendChild(coin);
       }
+
       overlay.classList.add('active');
       clearTimeout(window._animTimer);
-      window._animTimer = setTimeout(hideTipAnimation, 1650);
+      window._animTimer = setTimeout(hideTipAnimation, ANIM_DURATION_MS);
     }
 
     function hideTipAnimation() {
