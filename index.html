@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>ふたり投げ銭</title>
+  <style>
+    :root {
+      --bg: #fdfbf7;
+      --card: #ffffff;
+      --text: #2d2a26;
+      --sub: #7a746c;
+      --accent1: #d45d79;
+      --accent2: #1e3a5f;
+      --gold: #f2cc8f;
+      --border: #ebe6de;
+      --primary: #2d2a26;
+      --primary-soft: #f4f0ea;
+      --card-shadow: 0 4px 12px rgba(0,0,0,0.04);
+    }
+
+    /* 貴子 → 達矢（?to=tatsuya）：女性らしいローズ＆ウォームコーラル */
+    body.page-tatsuya {
+      --bg: #fff8f7;
+      --card: #ffffff;
+      --text: #3b262d;
+      --sub: #8c6a73;
+      --border: #f5dfe4;
+      --primary: #d45d79;
+      --primary-soft: #fdecef;
+      --gold: #f7b2bd;
+      --card-shadow: 0 4px 14px rgba(212, 93, 121, 0.08);
+    }
+
+    /* 達矢 → 貴子（?to=takako）：男性らしいディープネイビー＆スチール */
+    body.page-takako {
+      --bg: #f4f7fb;
+      --card: #ffffff;
+      --text: #1c2833;
+      --sub: #5d6d7e;
+      --border: #d6e2f0;
+      --primary: #1e3a5f;
+      --primary-soft: #e6eef8;
+      --gold: #a3c4e8;
+      --card-shadow: 0 4px 14px rgba(30, 58, 95, 0.08);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 16px; max-width: 480px; margin: 0 auto; padding-bottom: 60px; transition: background 0.25s ease, color 0.25s ease; }
+    header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    h1 { font-size: 18px; font-weight: 700; letter-spacing: 0.04em; color: var(--primary); }
+    .refresh-btn { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 5px 12px; font-size: 12px; color: var(--sub); cursor: pointer; font-weight: 600; }
+
+    /* 残高カード */
+    .balances { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px; }
+    .bal-card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 16px; text-align: center; box-shadow: var(--card-shadow); }
+    .bal-name { font-size: 13px; font-weight: 600; color: var(--sub); margin-bottom: 4px; }
+    .bal-amount { font-size: 24px; font-weight: 800; color: var(--text); }
+    .bal-amount span { font-size: 13px; font-weight: 600; margin-left: 2px; }
+    .bal-count { font-size: 11px; color: var(--sub); margin-top: 4px; }
+    .card-1 { border-top: 4px solid var(--accent1); }
+    .card-2 { border-top: 4px solid var(--accent2); }
+
+    /* 送信フォーム */
+    .send-box { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 18px; margin-bottom: 24px; box-shadow: var(--card-shadow); }
+    .label { font-size: 12px; font-weight: 700; color: var(--sub); margin-bottom: 8px; display: block; }
+
+    /* 専用送信先バッジ */
+    .target-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 7px 14px; border-radius: 999px; font-size: 13px; font-weight: 800;
+      letter-spacing: 0.03em; margin-bottom: 16px;
+      background: var(--primary-soft); color: var(--primary); border: 1.5px solid var(--border);
+    }
+    .target-pill .sub-tag {
+      font-size: 10px; font-weight: 700; padding: 2px 8px;
+      border-radius: 999px; background: var(--primary); color: #fff;
+    }
+
+    .to-selector { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px; }
+    .to-btn { padding: 10px; border-radius: 12px; border: 1.5px solid var(--border); background: var(--card); color: var(--text); font-weight: 700; font-size: 14px; cursor: pointer; transition: 0.15s; }
+    .to-btn.active[data-to="達矢"] { background: var(--accent1); color: #fff; border-color: var(--accent1); }
+    .to-btn.active[data-to="貴子"] { background: var(--accent2); color: #fff; border-color: var(--accent2); }
+
+    .amount-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 16px; }
+    .amt-btn { padding: 10px 0; border-radius: 12px; border: 1.5px solid var(--border); background: var(--card); color: var(--text); font-weight: 700; font-size: 14px; cursor: pointer; transition: 0.15s; }
+    .amt-btn.active { background: var(--gold); border-color: var(--primary); color: var(--text); }
+
+    .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .tag { font-size: 11px; background: var(--primary-soft); border: 1px solid var(--border); border-radius: 14px; padding: 5px 10px; color: var(--text); cursor: pointer; font-weight: 600; }
+    input[type="text"] { width: 100%; padding: 12px; border-radius: 12px; border: 1.5px solid var(--border); background: var(--card); color: var(--text); font-size: 14px; margin-bottom: 14px; outline: none; }
+    input[type="text"]:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
+
+    .submit-btn { width: 100%; padding: 14px; border-radius: 14px; border: none; background: var(--primary); color: #fff; font-size: 15px; font-weight: 700; cursor: pointer; transition: 0.2s; }
+    .submit-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* 履歴 & 3択リアクション */
+    .history-title { font-size: 13px; font-weight: 700; color: var(--sub); margin-bottom: 10px; }
+    .hist-item { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; box-shadow: var(--card-shadow); }
+    .hist-top { display: flex; justify-content: space-between; align-items: center; }
+    .hist-left { flex: 1; }
+    .hist-meta { font-size: 11px; color: var(--sub); margin-bottom: 3px; }
+    .badge { display: inline-block; padding: 2px 7px; border-radius: 6px; color: #fff; font-weight: 700; font-size: 10px; margin-right: 6px; }
+    .badge-1 { background: var(--accent1); }
+    .badge-2 { background: var(--accent2); }
+    .hist-msg { font-size: 14px; font-weight: 500; }
+    .hist-right { text-align: right; display: flex; align-items: center; gap: 10px; }
+    .hist-amt { font-size: 15px; font-weight: 800; }
+    .del-btn { background: none; border: none; color: #ccc; font-size: 16px; cursor: pointer; padding: 4px; }
+
+    .reaction-area { margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--border); display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .react-btn {
+      font-size: 11px; font-weight: 700; padding: 5px 10px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--card); color: var(--sub);
+      cursor: pointer; transition: 0.15s;
+    }
+    .react-btn:hover { border-color: var(--primary); color: var(--primary); }
+    .react-badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
+      background: var(--primary-soft); color: var(--primary);
+    }
+
+    /* 投げ銭アニメーションオーバーレイ */
+    #tip-overlay {
+      position: fixed; inset: 0; background: rgba(20, 24, 38, 0.72);
+      backdrop-filter: blur(4px); display: none; flex-direction: column;
+      align-items: center; justify-content: center; z-index: 200; overflow: hidden;
+    }
+    #tip-overlay.active { display: flex; }
+    .char-stage { position: relative; display: flex; flex-direction: column; align-items: center; animation: charPop 1.6s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    #anim-char-img { width: 240px; max-width: 72vw; height: auto; border-radius: 20px; filter: drop-shadow(0 12px 24px rgba(0,0,0,0.4)); display: none; }
+    #anim-char-img.has-src { display: block; }
+    .fallback-badge { width: 120px; height: 120px; border-radius: 50%; background: linear-gradient(135deg, #ffd166, #f4a261); display: flex; align-items: center; justify-content: center; font-size: 56px; box-shadow: 0 10px 28px rgba(242, 204, 143, 0.5); }
+    #anim-char-img.has-src + .fallback-badge { display: none; }
+    .anim-banner { margin-top: 14px; background: #fff; color: #2d2a26; padding: 8px 18px; border-radius: 999px; font-weight: 800; font-size: 15px; box-shadow: 0 6px 18px rgba(0,0,0,0.2); }
+    .flying-coin { position: absolute; width: 22px; height: 22px; border-radius: 50%; background: radial-gradient(circle at 30% 30%, #fff3b0, #f4a261 70%, #c97b2b); border: 2px solid #ffe599; box-shadow: 0 0 10px rgba(255, 215, 100, 0.9); pointer-events: none; animation: coinFly 1.35s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    @keyframes charPop { 0% { opacity: 0; transform: scale(0.5) translateY(30px); } 20% { opacity: 1; transform: scale(1.06) translateY(0) rotate(-3deg); } 45% { transform: scale(1) translateY(-8px) rotate(3deg); } 80% { opacity: 1; transform: scale(1) translateY(0) rotate(0deg); } 100% { opacity: 0; transform: scale(0.92) translateY(-20px); } }
+    @keyframes coinFly { 0% { opacity: 1; transform: translate(0, 0) scale(0.6) rotate(0deg); } 50% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--tx), var(--ty)) scale(1.15) rotate(540deg); } }
+
+    #loading { text-align: center; font-size: 12px; color: var(--sub); padding: 10px; display: none; }
+    #toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--primary); color: #fff; padding: 10px 20px; border-radius: 24px; font-size: 13px; font-weight: 600; opacity: 0; pointer-events: none; transition: 0.3s; z-index: 100; }
+    #toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1 id="main-title">🪙 ふたり投げ銭</h1>
+    <button class="refresh-btn" onclick="loadData()">↻ 更新</button>
+  </header>
+
+  <div class="balances">
+    <div class="bal-card card-1">
+      <div class="bal-name">達矢</div>
+      <div class="bal-amount" id="bal-tatsuya">0<span>円</span></div>
+      <div class="bal-count" id="cnt-tatsuya">0回</div>
+    </div>
+    <div class="bal-card card-2">
+      <div class="bal-name">貴子</div>
+      <div class="bal-amount" id="bal-takako">0<span>円</span></div>
+      <div class="bal-count" id="cnt-takako">0回</div>
+    </div>
+  </div>
+
+  <div class="send-box">
+    <div id="to-badge-wrap" style="display:none;">
+      <span class="label">送信先</span>
+      <div class="target-pill">
+        <span id="target-pill-icon">🪙</span>
+        <span id="target-pill-text"></span>
+        <span class="sub-tag">専用ページ</span>
+      </div>
+    </div>
+
+    <div id="default-to-wrap">
+      <span class="label">誰に送る？</span>
+      <div class="to-selector">
+        <button class="to-btn active" data-to="貴子" onclick="selectTo('貴子')">貴子へ</button>
+        <button class="to-btn" data-to="達矢" onclick="selectTo('達矢')">達矢へ</button>
+      </div>
+    </div>
+
+    <span class="label">いくら送る？</span>
+    <div class="amount-grid">
+      <button class="amt-btn active" data-amt="100" onclick="selectAmt(100)">100円</button>
+      <button class="amt-btn" data-amt="300" onclick="selectAmt(300)">300円</button>
+      <button class="amt-btn" data-amt="500" onclick="selectAmt(500)">500円</button>
+      <button class="amt-btn" data-amt="1000" onclick="selectAmt(1000)">1,000円</button>
+    </div>
+
+    <span class="label">ありがとうメッセージ</span>
+    <div class="tags">
+      <button class="tag" onclick="addTag('片付けありがとう！')">片付けありがとう！</button>
+      <button class="tag" onclick="addTag('ご飯おいしかった！')">ご飯おいしかった！</button>
+      <button class="tag" onclick="addTag('お皿洗いありがとう！')">お皿洗いありがとう！</button>
+      <button class="tag" onclick="addTag('お疲れさま！')">お疲れさま！</button>
+    </div>
+    <input type="text" id="msg-input" placeholder="メッセージを入力（例：ゴミ出しありがとう）">
+
+    <button class="submit-btn" id="send-btn" onclick="sendTip()">🪙 投げ銭を送る</button>
+  </div>
+
+  <div class="history-title">最近のやり取り</div>
+  <div id="loading">読み込み中...</div>
+  <div id="history-list"></div>
+  <div id="toast"></div>
+
+  <div id="tip-overlay" onclick="hideTipAnimation()">
+    <div class="char-stage" id="char-stage">
+      <img id="anim-char-img" src="https://lh3.googleusercontent.com/d/1Ir7vWbooq9nUVaw5YyneeA_bdFxKOC4m" alt="投げ銭キャラ" onload="this.classList.add('has-src')" onerror="this.classList.remove('has-src')">
+      <div class="fallback-badge">🪙</div>
+      <div class="anim-banner" id="anim-banner">貴子へ +100円！</div>
+    </div>
+  </div>
+
+  <script>
+    const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbx-8CMjr3I0W6ORKkyO4aSY2K9iQNo-SKii1jY2yD1_lhS16szfJXAPYqzOy60-ZXJ_Dw/exec';
+    const REACTION_OPTIONS = ['どういたしまして！', 'えへへ', 'いいんやで'];
+
+    const params = new URLSearchParams(window.location.search);
+    const rawTo = (params.get('to') || '').toLowerCase();
+    const toMap = { tatsuya: '達矢', takako: '貴子' };
+    const INITIAL_TO = toMap[rawTo] || '';
+
+    let selectedTo = INITIAL_TO || '貴子';
+    let selectedAmt = 100;
+
+    window.onload = () => {
+      if (INITIAL_TO) {
+        document.body.classList.add(INITIAL_TO === '達矢' ? 'page-tatsuya' : 'page-takako');
+        document.title = `${INITIAL_TO}へ投げ銭｜ふたり投げ銭`;
+        document.getElementById('main-title').textContent = `🪙 ${INITIAL_TO}へ投げ銭`;
+        document.getElementById('default-to-wrap').style.display = 'none';
+        document.getElementById('to-badge-wrap').style.display = 'block';
+        document.getElementById('target-pill-text').textContent = `${INITIAL_TO}へ送る`;
+        document.getElementById('target-pill-icon').textContent = INITIAL_TO === '達矢' ? '🌸' : '⚓';
+        selectTo(INITIAL_TO);
+      }
+      loadData();
+    };
+
+    function selectTo(name) {
+      selectedTo = name;
+      document.querySelectorAll('.to-btn').forEach(b => b.classList.toggle('active', b.dataset.to === name));
+    }
+
+    function selectAmt(amt) {
+      selectedAmt = amt;
+      document.querySelectorAll('.amt-btn').forEach(b => b.classList.toggle('active', Number(b.dataset.amt) === amt));
+    }
+
+    function addTag(text) {
+      document.getElementById('msg-input').value = text;
+    }
+
+    function showToast(text) {
+      const t = document.getElementById('toast');
+      t.textContent = text;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2500);
+    }
+
+    function playTipAnimation(toName, amount) {
+      const overlay = document.getElementById('tip-overlay');
+      const stage = document.getElementById('char-stage');
+      const banner = document.getElementById('anim-banner');
+      banner.textContent = `${toName}へ +${Number(amount).toLocaleString()}円！`;
+      stage.style.animation = 'none';
+      void stage.offsetWidth;
+      stage.style.animation = '';
+      overlay.querySelectorAll('.flying-coin').forEach(el => el.remove());
+      const coinCount = amount >= 500 ? 28 : 16;
+      for (let i = 0; i < coinCount; i++) {
+        const coin = document.createElement('div');
+        coin.className = 'flying-coin';
+        const angle = (Math.PI * 2 * i) / coinCount + (Math.random() - 0.5) * 0.4;
+        const dist = 110 + Math.random() * 140;
+        coin.style.setProperty('--tx', `${Math.cos(angle) * dist}px`);
+        coin.style.setProperty('--ty', `${Math.sin(angle) * dist - 40}px`);
+        coin.style.animationDelay = `${Math.random() * 0.18}s`;
+        overlay.appendChild(coin);
+      }
+      overlay.classList.add('active');
+      clearTimeout(window._animTimer);
+      window._animTimer = setTimeout(hideTipAnimation, 1650);
+    }
+
+    function hideTipAnimation() {
+      document.getElementById('tip-overlay').classList.remove('active');
+    }
+
+    function render(data) {
+      document.getElementById('loading').style.display = 'none';
+      document.getElementById('bal-tatsuya').innerHTML = `${(data.totals['達矢'] || 0).toLocaleString()}<span>円</span>`;
+      document.getElementById('cnt-tatsuya').textContent = `${data.counts['達矢'] || 0}回`;
+      document.getElementById('bal-takako').innerHTML = `${(data.totals['貴子'] || 0).toLocaleString()}<span>円</span>`;
+      document.getElementById('cnt-takako').textContent = `${data.counts['貴子'] || 0}回`;
+
+      const list = document.getElementById('history-list');
+      list.innerHTML = '';
+      data.history.forEach(item => {
+        const badgeClass = item.to === '達矢' ? 'badge-1' : 'badge-2';
+        const div = document.createElement('div');
+        div.className = 'hist-item';
+
+        let reactionHtml = '';
+        if (item.reaction) {
+          reactionHtml = `<div class="reaction-area"><span class="react-badge">💬 ${escapeHtml(item.reaction)}</span></div>`;
+        } else {
+          const btns = REACTION_OPTIONS.map(opt =>
+            `<button class="react-btn" onclick="sendReaction('${item.id}', '${opt}')">${opt}</button>`
+          ).join('');
+          reactionHtml = `<div class="reaction-area">${btns}</div>`;
+        }
+
+        div.innerHTML = `
+          <div class="hist-top">
+            <div class="hist-left">
+              <div class="hist-meta"><span class="badge ${badgeClass}">${item.to}へ</span>${item.date}</div>
+              <div class="hist-msg">${escapeHtml(item.message)}</div>
+            </div>
+            <div class="hist-right">
+              <div class="hist-amt">+${item.amount.toLocaleString()}円</div>
+              <button class="del-btn" onclick="removeItem('${item.id}')" title="取り消し">×</button>
+            </div>
+          </div>
+          ${reactionHtml}
+        `;
+        list.appendChild(div);
+      });
+    }
+
+    async function loadData() {
+      document.getElementById('loading').style.display = 'block';
+      try {
+        const res = await fetch(GAS_API_URL);
+        const data = await res.json();
+        if (data && data.totals) render(data);
+      } catch (e) {
+        showToast('読み込みに失敗しました');
+      } finally {
+        document.getElementById('loading').style.display = 'none';
+      }
+    }
+
+    async function postApi(payload) {
+      const res = await fetch(GAS_API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      return await res.json();
+    }
+
+    async function sendTip() {
+      const targetTo = selectedTo;
+      const targetAmt = selectedAmt;
+      const msg = document.getElementById('msg-input').value.trim() || 'ありがとう！';
+      const btn = document.getElementById('send-btn');
+      btn.disabled = true;
+      btn.textContent = '送信中...';
+
+      playTipAnimation(targetTo, targetAmt);
+
+      try {
+        const data = await postApi({ action: 'addTip', to: targetTo, amount: targetAmt, message: msg });
+        if (data && data.totals) render(data);
+        document.getElementById('msg-input').value = '';
+        showToast(`${targetTo}へ ${targetAmt}円 送りました！`);
+      } catch (e) {
+        showToast('送信に失敗しました');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '🪙 投げ銭を送る';
+      }
+    }
+
+    async function sendReaction(id, reaction) {
+      document.getElementById('loading').style.display = 'block';
+      try {
+        const data = await postApi({ action: 'reactTip', id: id, reaction: reaction });
+        if (data && data.totals) render(data);
+        showToast(`「${reaction}」で返信しました！`);
+      } catch (e) {
+        showToast('返信に失敗しました');
+      } finally {
+        document.getElementById('loading').style.display = 'none';
+      }
+    }
+
+    async function removeItem(id) {
+      if (!confirm('この履歴を取り消しますか？')) return;
+      document.getElementById('loading').style.display = 'block';
+      try {
+        const data = await postApi({ action: 'deleteTip', id: id });
+        if (data && data.totals) render(data);
+        showToast('履歴を取り消しました');
+      } catch (e) {
+        showToast('取り消しに失敗しました');
+      } finally {
+        document.getElementById('loading').style.display = 'none';
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+    }
+  </script>
+</body>
+</html>
