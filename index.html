@@ -4,6 +4,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
   <title>ふたり投げ銭</title>
+  <meta name="theme-color" content="#fdfbf7" id="meta-theme-color">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="icon" id="favicon-link" href="./icon-default.png">
+  <link rel="apple-touch-icon" id="apple-icon-link" href="./icon-default.png">
   <style>
     :root {
       --bg: #fdfbf7;
@@ -67,10 +72,13 @@
 
     /* 専用送信先バッジ */
     .target-pill {
-      display: inline-flex; align-items: center; gap: 6px;
-      padding: 7px 14px; border-radius: 999px; font-size: 13px; font-weight: 800;
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 6px 14px; border-radius: 999px; font-size: 13px; font-weight: 800;
       letter-spacing: 0.03em; margin-bottom: 16px;
       background: var(--primary-soft); color: var(--primary); border: 1.5px solid var(--border);
+    }
+    .target-pill .pill-icon {
+      width: 22px; height: 22px; border-radius: 50%; object-fit: cover;
     }
     .target-pill .sub-tag {
       font-size: 10px; font-weight: 700; padding: 2px 8px;
@@ -167,7 +175,7 @@
     <div id="to-badge-wrap" style="display:none;">
       <span class="label">送信先</span>
       <div class="target-pill">
-        <span id="target-pill-icon">🪙</span>
+        <img id="target-pill-icon" class="pill-icon" src="./icon-default.png" alt="">
         <span id="target-pill-text"></span>
         <span class="sub-tag">専用ページ</span>
       </div>
@@ -218,23 +226,82 @@
     const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbx-8CMjr3I0W6ORKkyO4aSY2K9iQNo-SKii1jY2yD1_lhS16szfJXAPYqzOy60-ZXJ_Dw/exec';
     const REACTION_OPTIONS = ['どういたしまして！', 'えへへ', 'いいんやで'];
 
+    const ICON_CONFIG = {
+      tatsuya: {
+        name: '達矢へ投げ銭',
+        shortName: '達矢へ',
+        icon: './icon-hachiware.png',
+        themeColor: '#d45d79',
+        bodyClass: 'page-tatsuya'
+      },
+      takako: {
+        name: '貴子へ投げ銭',
+        shortName: '貴子へ',
+        icon: './icon-kurimanju.png',
+        themeColor: '#1e3a5f',
+        bodyClass: 'page-takako'
+      },
+      default: {
+        name: 'ふたり投げ銭',
+        shortName: 'ふたり投げ銭',
+        icon: './icon-default.png',
+        themeColor: '#fdfbf7',
+        bodyClass: ''
+      }
+    };
+
     const params = new URLSearchParams(window.location.search);
     const rawTo = (params.get('to') || '').toLowerCase();
     const toMap = { tatsuya: '達矢', takako: '貴子' };
     const INITIAL_TO = toMap[rawTo] || '';
+    const activeIconCfg = rawTo === 'tatsuya' ? ICON_CONFIG.tatsuya : rawTo === 'takako' ? ICON_CONFIG.takako : ICON_CONFIG.default;
 
     let selectedTo = INITIAL_TO || '貴子';
     let selectedAmt = 100;
 
+    function applyManifestAndIcons(cfg, searchQuery) {
+      const baseUrl = new URL('./', window.location.href).href;
+      const iconUrl = new URL(cfg.icon, baseUrl).href;
+      const startUrl = './' + (searchQuery || '');
+
+      document.getElementById('favicon-link').href = iconUrl;
+      document.getElementById('apple-icon-link').href = iconUrl;
+      document.getElementById('meta-theme-color').content = cfg.themeColor;
+
+      const manifest = {
+        name: cfg.name,
+        short_name: cfg.shortName,
+        start_url: startUrl,
+        scope: './',
+        display: 'standalone',
+        background_color: cfg.themeColor,
+        theme_color: cfg.themeColor,
+        icons: [
+          { src: iconUrl, sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
+          { src: iconUrl, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+        ]
+      };
+      const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+      const manifestUrl = URL.createObjectURL(blob);
+      const link = document.createElement('link');
+      link.rel = 'manifest';
+      link.href = manifestUrl;
+      document.head.appendChild(link);
+    }
+
     window.onload = () => {
+      applyManifestAndIcons(activeIconCfg, window.location.search);
+
       if (INITIAL_TO) {
-        document.body.classList.add(INITIAL_TO === '達矢' ? 'page-tatsuya' : 'page-takako');
-        document.title = `${INITIAL_TO}へ投げ銭｜ふたり投げ銭`;
+        document.body.classList.add(activeIconCfg.bodyClass);
+        document.title = activeIconCfg.name;
         document.getElementById('main-title').textContent = `🪙 ${INITIAL_TO}へ投げ銭`;
         document.getElementById('default-to-wrap').style.display = 'none';
         document.getElementById('to-badge-wrap').style.display = 'block';
         document.getElementById('target-pill-text').textContent = `${INITIAL_TO}へ送る`;
-        document.getElementById('target-pill-icon').textContent = INITIAL_TO === '達矢' ? '🌸' : '⚓';
+        const pillImg = document.getElementById('target-pill-icon');
+        pillImg.src = activeIconCfg.icon;
+        pillImg.alt = INITIAL_TO;
         selectTo(INITIAL_TO);
       }
       loadData();
